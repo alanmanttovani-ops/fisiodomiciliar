@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="Fisio Domiciliar — Cuidado, Movimento e Qualidade de Vida. Prontuário eletrônico, agenda domiciliar, pacotes e financeiro Offline-First." />
+  <meta name="theme-color" content="#002146" />
+
+  <!-- Meta tags PWA para iOS (Safari Standalone) e Android -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Fisio Domiciliar" />
+
+  <title>Fisio Domiciliar - Gestão Clínica</title>
+
+  <!-- Fontes Modernas & Clean: Plus Jakarta Sans (Títulos/Marca) + Inter (Interface/Clínico) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="" />
+  <link rel="apple-touch-icon" href="" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Banner de Instalação Android / Desktop (Chromium beforeinstallprompt) -->
+  <div id="install-banner-chromium" class="install-banner hidden" role="region" aria-label="Instalar aplicativo">
+    <div class="install-banner-info">
+      <img data-brand-logo class="install-banner-icon" alt="Fisio Domiciliar" />
+      <div>
+        <strong>Instalar Fisio Domiciliar</strong>
+        <p>Acesse offline na casa do paciente direto da tela inicial.</p>
+      </div>
+    </div>
+    <div class="install-banner-actions">
+      <button type="button" id="btn-install-pwa" class="btn btn-accent btn-sm">Instalar</button>
+      <button type="button" id="btn-dismiss-chromium" class="btn-icon-only" aria-label="Fechar">✕</button>
+    </div>
+  </div>
+
+  <!-- Banner de Instalação iOS (Safari) -->
+  <div id="install-banner-ios" class="install-banner install-banner-ios hidden" role="region" aria-label="Instalar no iPhone">
+    <div class="install-banner-info">
+      <img data-brand-logo class="install-banner-icon" alt="Fisio Domiciliar" />
+      <div>
+        <strong>Instalar no iPhone / iPad</strong>
+        <p>Toque em <strong>Compartilhar</strong> (<span aria-hidden="true">⍐</span>) e depois em <strong>Adicionar à Tela de Início</strong>.</p>
+      </div>
+    </div>
+    <button type="button" id="btn-dismiss-ios" class="btn-icon-only" aria-label="Fechar">✕</button>
+  </div>
+
+  <!-- Container Principal do Aplicativo (some na impressão PDF para exibir apenas #print-area) -->
+  <div id="app-shell" class="app-shell no-print">
+
+    <!-- Menu Lateral Esquerdo (Versão Web / Desktop >= 920px) -->
+    <aside class="sidebar" aria-label="Navegação principal desktop">
+      <div class="sidebar-brand">
+        <img data-brand-logo class="brand-logo" alt="Fisio Domiciliar" />
+        <div class="sidebar-brand-text">
+          <strong id="sidebar-app-name">FISIO DOMICILIAR</strong>
+          <span id="sidebar-prof-name">Cuidado • Movimento</span>
+        </div>
+      </div>
+
+      <button type="button" id="btn-sidebar-quick" class="btn btn-brand-gradient btn-block sidebar-cta">
+        <span style="font-size:17px;line-height:1">+</span> Ação Rápida
+      </button>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item active" data-nav-tab="inicio">
+          <span class="nav-icon">📊</span>
+          <span>Início (Dashboard)</span>
+        </button>
+        <button type="button" class="nav-item" data-nav-tab="agenda">
+          <span class="nav-icon">📅</span>
+          <span>Agenda Domiciliar</span>
+        </button>
+        <button type="button" class="nav-item" data-nav-tab="pacientes">
+          <span class="nav-icon">🧑‍⚕️</span>
+          <span>Pacientes &amp; Prontuários</span>
+        </button>
+        <button type="button" class="nav-item" data-nav-tab="financeiro">
+          <span class="nav-icon">💰</span>
+          <span>Financeiro</span>
+        </button>
+        <button type="button" class="nav-item" data-nav-tab="config">
+          <span class="nav-icon">⚙️</span>
+          <span>Configurações &amp; Perfil</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="brand-motto">CUIDADO • MOVIMENTO • QUALIDADE DE VIDA</div>
+        <button type="button" id="btn-sidebar-sync" class="sync-pill" title="Clique para sincronizar agora">
+          <span class="sync-dot online" id="sidebar-sync-dot"></span>
+          <span id="sidebar-sync-text">Sincronizado</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Área Direita / Principal -->
+    <div class="workspace">
+      <!-- Cabeçalho Superior Fixo com Glassmorphism Clean -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <img data-brand-logo class="brand-logo-mobile" alt="Fisio Domiciliar" />
+          <div>
+            <h1 id="topbar-title" class="topbar-title">Início</h1>
+            <p id="topbar-subtitle" class="topbar-subtitle">Cuidado • Movimento • Qualidade de Vida</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" id="btn-sync-status" class="sync-pill" title="Status de sincronização (toque para sincronizar)">
+            <span id="sync-dot" class="sync-dot online"></span>
+            <span id="sync-label">Online</span>
+          </button>
+          <button type="button" id="btn-open-config" class="profile-trigger" title="Configurações e Perfil Profissional" aria-label="Configurações e Perfil">
+            ⚙️
+          </button>
+        </div>
+      </header>
+
+      <!-- Conteúdo das Telas -->
+      <main class="main-content" id="main-scroll-container">
+
+        <!-- ================================================================
+             MÓDULO 1: INÍCIO (DASHBOARD)
+             ================================================================ -->
+        <section id="view-inicio" class="view-section active">
+          <div class="toolbar-row">
+            <div class="segmented-control" role="tablist" aria-label="Filtro de período">
+              <button type="button" class="seg-btn" data-dash-period="hoje">Hoje</button>
+              <button type="button" class="seg-btn" data-dash-period="semana">Semana</button>
+              <button type="button" class="seg-btn active" data-dash-period="mes">Mês</button>
+            </div>
+            <span id="dash-period-label" class="muted-label"></span>
+          </div>
+
+          <!-- Cards de Resumo Financeiro e Produtividade -->
+          <div class="kpi-grid">
+            <div class="kpi-card kpi-income">
+              <span class="kpi-label">Faturamento Bruto</span>
+              <strong id="kpi-faturamento" class="kpi-value">R$ 0,00</strong>
+              <span id="kpi-faturamento-sub" class="kpi-sub">Recebido no período</span>
+            </div>
+            <div class="kpi-card kpi-expense">
+              <span class="kpi-label">Saídas / Despesas</span>
+              <strong id="kpi-despesas" class="kpi-value">R$ 0,00</strong>
+              <span id="kpi-despesas-sub" class="kpi-sub">Deslocamento, materiais e fixas</span>
+            </div>
+            <div class="kpi-card kpi-profit">
+              <span class="kpi-label">Lucro Líquido</span>
+              <strong id="kpi-lucro" class="kpi-value">R$ 0,00</strong>
+              <span id="kpi-lucro-sub" class="kpi-sub">Faturamento - Saídas</span>
+            </div>
+            <div class="kpi-card kpi-sessions">
+              <span class="kpi-label">Atendimentos Realizados</span>
+              <strong id="kpi-atendimentos" class="kpi-value">0 / 0</strong>
+              <span id="kpi-atendimentos-sub" class="kpi-sub">Realizados / Agendados</span>
+            </div>
+          </div>
+
+          <!-- Central de Alertas / Pendências -->
+          <div class="section-block">
+            <h2 class="section-title">Central de Alertas &amp; Pendências</h2>
+            <div class="alerts-grid">
+              <button type="button" id="alert-card-evolucoes" class="alert-card alert-warning">
+                <div class="alert-count" id="alert-evolucoes-count">0</div>
+                <div class="alert-info">
+                  <strong>Evoluções Pendentes</strong>
+                  <span>Sessões concluídas sem evolução escrita</span>
+                </div>
+                <span class="alert-arrow">›</span>
+              </button>
+
+              <button type="button" id="alert-card-pacotes" class="alert-card alert-info">
+                <div class="alert-count" id="alert-pacotes-count">0</div>
+                <div class="alert-info">
+                  <strong>Pacotes Acabando</strong>
+                  <span>Última ou penúltima sessão (renovar)</span>
+                </div>
+                <span class="alert-arrow">›</span>
+              </button>
+
+              <button type="button" id="alert-card-pagamentos" class="alert-card alert-danger">
+                <div class="alert-count" id="alert-pagamentos-count">0</div>
+                <div class="alert-info">
+                  <strong>Pagamentos em Aberto</strong>
+                  <span id="alert-pagamentos-valor">Valores a receber ou atrasados</span>
+                </div>
+                <span class="alert-arrow">›</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Resumo de Hoje (Atalhos Waze/Maps, WhatsApp e Iniciar/Concluir) -->
+          <div class="section-block">
+            <div class="section-header-inline">
+              <h2 class="section-title">Roteiro de Hoje</h2>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-dash-ver-agenda">Ver Agenda Completa</button>
+            </div>
+            <div id="hoje-resumo-list" class="stack-list"></div>
+          </div>
+
+          <!-- Gráficos Simples Offline (SVG puro) -->
+          <div class="charts-grid">
+            <div class="card">
+              <h3 class="card-title">Faturamento vs. Despesas (Últimos 6 meses)</h3>
+              <div id="chart-fin-6m" class="chart-box"></div>
+            </div>
+            <div class="card">
+              <h3 class="card-title">Atendimentos por Status (Período)</h3>
+              <div id="chart-status-atend" class="chart-box"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MÓDULO 2: AGENDA (FOCO DOMICILIAR)
+             ================================================================ -->
+        <section id="view-agenda" class="view-section">
+          <div class="toolbar-row wrap-gap">
+            <div class="segmented-control">
+              <button type="button" class="seg-btn active" data-agenda-mode="dia">Dia</button>
+              <button type="button" class="seg-btn" data-agenda-mode="semana">Semana</button>
+            </div>
+
+            <div class="date-nav">
+              <button type="button" id="btn-date-prev" class="btn btn-outline btn-sm" aria-label="Anterior">◀</button>
+              <input type="date" id="input-agenda-date" class="input-date-compact" />
+              <button type="button" id="btn-date-today" class="btn btn-outline btn-sm">Hoje</button>
+              <button type="button" id="btn-date-next" class="btn btn-outline btn-sm" aria-label="Próximo">▶</button>
+            </div>
+
+            <button type="button" id="btn-new-atendimento" class="btn btn-primary btn-sm">
+              + Agendar
+            </button>
+          </div>
+
+          <div class="chips-row" id="agenda-status-chips">
+            <button type="button" class="chip active" data-agenda-filter="todos">Todos</button>
+            <button type="button" class="chip" data-agenda-filter="agendado">Agendados</button>
+            <button type="button" class="chip" data-agenda-filter="confirmado">Confirmados</button>
+            <button type="button" class="chip" data-agenda-filter="realizado">Realizados</button>
+            <button type="button" class="chip" data-agenda-filter="evolucao_pendente">Evolução Pendente</button>
+          </div>
+
+          <div id="agenda-list-container" class="stack-list"></div>
+        </section>
+
+        <!-- ================================================================
+             MÓDULO 3: PACIENTES E PRONTUÁRIO COMPLETO
+             ================================================================ -->
+        <section id="view-pacientes" class="view-section">
+          <!-- Lista Principal de Pacientes -->
+          <div id="pacientes-list-panel">
+            <div class="search-bar-row">
+              <input
+                type="search"
+                id="input-search-paciente"
+                class="form-control"
+                placeholder="Buscar por nome, bairro ou patologia..."
+              />
+              <button type="button" id="btn-new-paciente" class="btn btn-primary">
+                + Paciente
+              </button>
+            </div>
+
+            <div class="chips-row" id="pacientes-filter-chips">
+              <button type="button" class="chip active" data-pac-filter="todos">Todos</button>
+              <button type="button" class="chip" data-pac-filter="ativo">Ativos</button>
+              <button type="button" class="chip" data-pac-filter="em_pausa">Em Pausa</button>
+              <button type="button" class="chip" data-pac-filter="encerrado">Encerrados / Alta</button>
+              <button type="button" class="chip" data-pac-filter="pendencia">Com Pendência</button>
+            </div>
+
+            <div id="pacientes-list-container" class="stack-list"></div>
+          </div>
+
+          <!-- Tela Interna do Prontuário Completo do Paciente -->
+          <div id="prontuario-panel" class="hidden">
+            <div id="prontuario-sticky-header" class="prontuario-header card"></div>
+
+            <div class="subtabs" id="prontuario-subtabs" role="tablist">
+              <button type="button" class="subtab active" data-pront-tab="resumo">Resumo / Dados</button>
+              <button type="button" class="subtab" data-pront-tab="anamnese">Anamnese &amp; Anexos</button>
+              <button type="button" class="subtab" data-pront-tab="evolucoes">Atendimentos &amp; Evoluções</button>
+              <button type="button" class="subtab" data-pront-tab="planos">Planos / Pacotes</button>
+              <button type="button" class="subtab" data-pront-tab="financeiro">Financeiro &amp; Recibos</button>
+            </div>
+
+            <div id="prontuario-tab-content" class="prontuario-body"></div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MÓDULO 4: FINANCEIRO (ENTRADAS E SAÍDAS)
+             ================================================================ -->
+        <section id="view-financeiro" class="view-section">
+          <div class="toolbar-row wrap-gap">
+            <div class="month-picker-group">
+              <label for="input-fin-month" class="sr-only">Mês de referência</label>
+              <input type="month" id="input-fin-month" class="form-control input-month" />
+            </div>
+            <div class="btn-group-inline">
+              <button type="button" id="btn-new-recebimento" class="btn btn-primary btn-sm">+ Recebimento</button>
+              <button type="button" id="btn-new-despesa" class="btn btn-outline btn-sm">+ Despesa</button>
+            </div>
+          </div>
+
+          <div class="subtabs" id="financeiro-subtabs" role="tablist">
+            <button type="button" class="subtab active" data-fin-tab="visao_geral">Visão Geral (Caixa)</button>
+            <button type="button" class="subtab" data-fin-tab="recebimentos">Recebimentos (Entradas)</button>
+            <button type="button" class="subtab" data-fin-tab="despesas">Despesas (Saídas)</button>
+          </div>
+
+          <div id="financeiro-tab-content"></div>
+        </section>
+
+        <!-- ================================================================
+             MÓDULO 5: CONFIGURAÇÕES E PERFIL PROFISSIONAL
+             ================================================================ -->
+        <section id="view-config" class="view-section">
+          <div class="subtabs" id="config-subtabs" role="tablist">
+            <button type="button" class="subtab active" data-cfg-tab="perfil">Dados Profissionais &amp; Pix</button>
+            <button type="button" class="subtab" data-cfg-tab="atendimento">Padrões de Atendimento</button>
+            <button type="button" class="subtab" data-cfg-tab="whatsapp">Templates WhatsApp</button>
+            <button type="button" class="subtab" data-cfg-tab="condutas">Modelos de Evolução</button>
+            <button type="button" class="subtab" data-cfg-tab="sistema">Sincronização &amp; Sistema</button>
+          </div>
+
+          <div id="config-tab-content"></div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Barra de Navegação Inferior Fixa (Celular < 920px) com 5 Ícones e Botão Central (+) -->
+    <nav class="bottom-nav" aria-label="Navegação inferior mobile">
+      <button type="button" class="bottom-nav-item active" data-nav-tab="inicio">
+        <span class="bnav-icon">📊</span>
+        <span class="bnav-label">Início</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-nav-tab="agenda">
+        <span class="bnav-icon">📅</span>
+        <span class="bnav-label">Agenda</span>
+      </button>
+
+      <div class="bottom-nav-fab-slot">
+        <button type="button" id="btn-fab-quick" class="fab-central" aria-label="Ação rápida">
+          +
+        </button>
+      </div>
+
+      <button type="button" class="bottom-nav-item" data-nav-tab="pacientes">
+        <span class="bnav-icon">🧑‍⚕️</span>
+        <span class="bnav-label">Pacientes</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-nav-tab="financeiro">
+        <span class="bnav-icon">💰</span>
+        <span class="bnav-label">Financeiro</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Menu Rápido Flutuante (+) -->
+  <div id="quick-action-sheet" class="backdrop hidden" role="dialog" aria-modal="true" aria-label="Ações rápidas">
+    <div class="action-sheet">
+      <div class="action-sheet-header">
+        <strong>Ação Rápida</strong>
+        <button type="button" id="btn-close-quick-sheet" class="btn-icon-only" aria-label="Fechar">✕</button>
+      </div>
+      <div class="action-sheet-grid">
+        <button type="button" class="quick-action-btn" data-quick-action="novo_atendimento">
+          <span class="qa-icon">🩺</span>
+          <div>
+            <strong>Novo Atendimento / Evolução</strong>
+            <span>Agendar sessão ou evoluir atendimento domiciliar</span>
+          </div>
+        </button>
+        <button type="button" class="quick-action-btn" data-quick-action="novo_paciente">
+          <span class="qa-icon">👤</span>
+          <div>
+            <strong>Novo Paciente</strong>
+            <span>Ficha completa com endereço, GPS e responsável</span>
+          </div>
+        </button>
+        <button type="button" class="quick-action-btn" data-quick-action="novo_plano">
+          <span class="qa-icon">📦</span>
+          <div>
+            <strong>Novo Pacote / Plano</strong>
+            <span>Lançar pacote de sessões ou atendimento avulso</span>
+          </div>
+        </button>
+        <button type="button" class="quick-action-btn" data-quick-action="novo_recebimento">
+          <span class="qa-icon">💵</span>
+          <div>
+            <strong>Novo Pagamento (Entrada)</strong>
+            <span>Registrar Pix, cartão ou valor a receber</span>
+          </div>
+        </button>
+        <button type="button" class="quick-action-btn" data-quick-action="nova_despesa">
+          <span class="qa-icon">⛽</span>
+          <div>
+            <strong>Nova Despesa (Saída)</strong>
+            <span>Combustível/KM, materiais ou custo fixo com comprovante</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Universal para Formulários CRUD, IA, Assinatura na Tela e Atendimento Rápido -->
+  <div id="app-modal" class="backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" id="app-modal-card">
+      <div class="modal-header">
+        <h3 id="app-modal-title">Título</h3>
+        <button type="button" id="btn-close-modal" class="btn-icon-only" aria-label="Fechar">✕</button>
+      </div>
+      <div id="app-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Área dedicada à geração limpa de PDF / Impressão (Recibo CREFITO e Relatório de Alta) -->
+  <div id="print-area" class="print-only"></div>
+
+  <!-- Notificações Toast -->
+  <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>
+
+  <!-- Scripts integrados na ordem exata de dependência -->
+  <script src="./config.js"></script>
+  <script src="./db.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
